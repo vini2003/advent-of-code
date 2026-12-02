@@ -15,14 +15,13 @@ int main() {
         hits[number]++;
     }
 
-    int acc = 1;
-    for (int i = 0; i < 3; ++i) {
-        const auto it = std::ranges::max_element(
-            hits, {}, [](const auto& entry) {
-                return entry.second;
-            });
-        acc *= it->first;
-        hits.erase(it);
-    }
-    std::cout << acc;
+    std::array<std::pair<int, int>, 3> top;
+    std::partial_sort_copy(
+        hits.begin(), hits.end(),
+        top.begin(), top.end(),
+        [](const auto& a, const auto& b) {
+            return a.second > b.second;
+        });
+
+    std::cout << top.at(0).first * top.at(1).first * top.at(2).first;
 }
