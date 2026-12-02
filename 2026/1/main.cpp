@@ -5,6 +5,7 @@
 #include <fstream>
 #include <filesystem>
 #include <iostream>
+#include <ranges>
 #include <unordered_map>
 
 int main() {
@@ -16,12 +17,8 @@ int main() {
     }
 
     std::array<std::pair<int, int>, 3> top;
-    std::partial_sort_copy(
-        hits.begin(), hits.end(),
-        top.begin(), top.end(),
-        [](const auto& a, const auto& b) {
-            return a.second > b.second;
-        });
+    auto count = [](const auto& p) { return p.second; };
+    std::ranges::partial_sort_copy(hits, top, std::ranges::greater{}, count, count);
 
-    std::cout << top.at(0).first * top.at(1).first * top.at(2).first;
+    std::cout << std::ranges::fold_left(top | std::ranges::views::keys, 1LL, std::multiplies{});
 }
