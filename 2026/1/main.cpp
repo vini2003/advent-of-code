@@ -3,21 +3,23 @@
 //
 #include <algorithm>
 #include <fstream>
-#include <filesystem>
 #include <iostream>
-#include <ranges>
 #include <unordered_map>
 
 int main() {
     std::unordered_map<int, int> hits;
 
-    for (std::ifstream file("input"); auto number : std::views::istream<int>(file)) {
-        ++hits[number];
+    std::ifstream file("input");
+    for (int n; file >> n;)
+        ++hits[n];
+
+    long long t = 1;
+
+    for (int i = 0; i < 3; ++i) {
+        const auto m = std::ranges::max_element(hits, {}, &decltype(hits)::value_type::second);
+        t *= m->first;
+        hits.erase(m);
     }
 
-    std::array<std::pair<int, int>, 3> top;
-    auto count = [](const auto& p) { return p.second; };
-    std::ranges::partial_sort_copy(hits, top, std::ranges::greater{}, count, count);
-
-    std::cout << std::ranges::fold_left(top | std::ranges::views::keys, 1LL, std::multiplies{});
+    std::cout << t;
 }
