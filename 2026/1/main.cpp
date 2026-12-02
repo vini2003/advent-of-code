@@ -11,9 +11,8 @@
 int main() {
     std::unordered_map<int, int> hits;
 
-    auto file = std::ifstream("input");
-    for (int number; file >> number;) {
-        hits[number]++;
+    for (std::ifstream file("input"); auto number : std::views::istream<int>(file)) {
+        ++hits[number];
     }
 
     std::array<std::pair<int, int>, 3> top;
