@@ -1,29 +1,28 @@
 //
 // Created by vini2003 on 01/12/2026.
 //
+#include <algorithm>
 #include <fstream>
 #include <filesystem>
 #include <iostream>
 #include <unordered_map>
-#include <vector>
 
 int main() {
-    auto hits = std::unordered_map<int, int>();
+    std::unordered_map<int, int> hits;
 
     auto file = std::ifstream("input");
-    for (std::string line; std::getline(file, line);) {
-        hits[std::stoi(line)]++;
+    for (int number; file >> number;) {
+        hits[number]++;
     }
 
-    auto top = std::vector<int>{};
+    int acc = 1;
     for (int i = 0; i < 3; ++i) {
-        auto max = std::max_element(hits.begin(), hits.end(), [](const auto &x, const auto &y) {
-            return x.second < y.second;
-        })->first;
-
-        top.push_back(max);
-        hits.erase(max);
+        const auto it = std::ranges::max_element(
+            hits, {}, [](const auto& entry) {
+                return entry.second;
+            });
+        acc *= it->first;
+        hits.erase(it);
     }
-
-    std::cout << top[0] * top[1] * top[2];
+    std::cout << acc;
 }
