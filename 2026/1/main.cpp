@@ -16,8 +16,7 @@ int main() {
     long long p1 = 1, p2 = 1;
 
     for (int i = 0; i < 3; ++i) {
-        const auto max = std::ranges::max_element(hits, {}, &decltype(hits)::value_type::second);
-        const auto min = std::ranges::min_element(hits, {}, &decltype(hits)::value_type::second);
+        const auto [min, max] = std::ranges::minmax_element(hits, {}, &decltype(hits)::value_type::second);
         p1 *= max->first;
         p2 *= min->first;
         hits.erase(max);
