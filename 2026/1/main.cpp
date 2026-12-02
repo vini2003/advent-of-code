@@ -13,13 +13,16 @@ int main() {
     for (int n; file >> n;)
         ++hits[n];
 
-    long long t = 1;
+    long long p1 = 1, p2 = 1;
 
     for (int i = 0; i < 3; ++i) {
-        const auto m = std::ranges::max_element(hits, {}, &decltype(hits)::value_type::second);
-        t *= m->first;
-        hits.erase(m);
+        const auto max = std::ranges::max_element(hits, {}, &decltype(hits)::value_type::second);
+        const auto min = std::ranges::min_element(hits, {}, &decltype(hits)::value_type::second);
+        p1 *= max->first;
+        p2 *= min->first;
+        hits.erase(max);
+        hits.erase(min);
     }
 
-    std::cout << t;
+    std::cout << "Part 1: " << p1 << "\n" << "Part 2: " << p2 << std::endl;
 }
