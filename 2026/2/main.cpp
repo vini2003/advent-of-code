@@ -17,6 +17,7 @@ int main() {
     int input_count[6] = {};
 
     int distance = 0;
+    int previous_instruction = 0;
     int minimum_instruction = 6;
 
     for (int i = 0; i < input_size; ++i) {
@@ -24,7 +25,8 @@ int main() {
         const int v = (REMAP >> (k * 3)) & 0b111; // Keep the rightmost 3 bits as they have the data after shift.
 
         // Part 1:
-        distance += (v - (distance % 6) + 6 - 1) % 6 + 1;
+        distance += v - previous_instruction + 6 * (v <= previous_instruction);
+        previous_instruction = v;
 
         // Part 2:
         if (v != 0 && v < minimum_instruction) {
