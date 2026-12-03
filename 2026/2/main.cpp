@@ -12,7 +12,6 @@ int main() {
     std::string input;
     std::getline(std::fstream("input"), input);
 
-    // Remap into integers right away.
     auto input_size = input.size();
     int input_count[6] = {};
 
@@ -21,14 +20,12 @@ int main() {
     int minimum_instruction = 6;
 
     for (int i = 0; i < input_size; ++i) {
-        const int k = (input.at(i) >> 2) & DISCARD_MASK; // Discard anything but the rightmost 3 bits.
-        const int v = (REMAP >> (k * 3)) & 0b111; // Keep the rightmost 3 bits as they have the data after shift.
+        const int k = (input.at(i) >> 2) & DISCARD_MASK;
+        const int v = (REMAP >> (k * 3)) & 0b111;
 
-        // Part 1:
         laps += v <= previous_instruction;
         previous_instruction = v;
 
-        // Part 2:
         if (v != 0 && v < minimum_instruction) {
             minimum_instruction = v;
         }
