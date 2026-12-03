@@ -16,7 +16,7 @@ int main() {
     auto input_size = input.size();
     int input_count[6] = {};
 
-    int distance = 0;
+    int laps = 0;
     int previous_instruction = 0;
     int minimum_instruction = 6;
 
@@ -25,7 +25,7 @@ int main() {
         const int v = (REMAP >> (k * 3)) & 0b111; // Keep the rightmost 3 bits as they have the data after shift.
 
         // Part 1:
-        distance += v - previous_instruction + 6 * (v <= previous_instruction);
+        laps += v <= previous_instruction;
         previous_instruction = v;
 
         // Part 2:
@@ -36,5 +36,5 @@ int main() {
         ++input_count[v];
     }
 
-    std::cout << "Part 1: " << distance << "\n" << "Part 2: " << input_size * 6 - (6 - minimum_instruction) << std::endl;
+    std::cout << "Part 1: " << laps * 6 + previous_instruction << "\n" << "Part 2: " << input_size * 6 - (6 - minimum_instruction) << std::endl;
 }
