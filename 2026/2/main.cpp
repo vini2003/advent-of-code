@@ -3,7 +3,6 @@
 //
 #include <fstream>
 #include <iostream>
-#include <memory>
 
 constexpr int DISCARD_MASK = 0b00000111;
 constexpr int REMAP = 0b010'101'000'001'000'011'100;
@@ -12,15 +11,12 @@ int main() {
     std::string input;
     std::getline(std::fstream("input"), input);
 
-    auto input_size = input.size();
-    int input_count[6] = {};
-
     int laps = 0;
     int previous_instruction = 0;
     int minimum_instruction = 6;
 
-    for (int i = 0; i < input_size; ++i) {
-        const int k = (input.at(i) >> 2) & DISCARD_MASK;
+    for (const char i : input) {
+        const int k = (i >> 2) & DISCARD_MASK;
         const int v = (REMAP >> (k * 3)) & 0b111;
 
         laps += v <= previous_instruction;
@@ -29,9 +25,7 @@ int main() {
         if (v != 0 && v < minimum_instruction) {
             minimum_instruction = v;
         }
-
-        ++input_count[v];
     }
 
-    std::cout << "Part 1: " << laps * 6 + previous_instruction << "\n" << "Part 2: " << input_size * 6 - (6 - minimum_instruction) << std::endl;
+    std::cout << "Part 1: " << laps * 6 + previous_instruction << "\n" << "Part 2: " << input.size() * 6 - (6 - minimum_instruction) << std::endl;
 }
