@@ -6,9 +6,14 @@
 #include <iostream>
 #include <ranges>
 #include <string>
+#include <vector>
 
 constexpr int INPUT_WIDTH = 141;
 constexpr int INPUT_HEIGHT = 141;
+
+struct Tree {
+    int x, y;
+};
 
 static constexpr bool valid(const int x, const int y) {
     return x >= 0 && x < INPUT_WIDTH &&
@@ -28,36 +33,40 @@ int main() {
     int aa_squares = 0;
     int o_squares = 0;
 
+    std::vector<Tree> trees;
+
     for (int y = 0; y < INPUT_HEIGHT; ++y) {
         for (int x = 0; x < INPUT_WIDTH; ++x) {
             if (occupied(x, y)) {
-                {
-                    for (int ry = y; ry < INPUT_HEIGHT; ++ry) {
-                        for (int rx = x; rx < INPUT_WIDTH; ++rx) {
-                            if (!occupied(rx, ry)) continue;
+                trees.push_back({.x = x, .y = y });
+            }
+        }
+    }
 
-                            const int dx = rx - x;
-                            if (dx == 0) continue;
+    for (size_t i = 0; i < trees.size(); ++i) {
+        const auto [x, y] = trees[i];
 
-                            const int dy = ry - y;
+        for (size_t k = i; k < trees.size(); ++k) {
+            const auto [rx, ry] = trees[k];
 
-                            const int p2x = x - dy;
-                            const int p2y = y + dx;
-                            if (!valid(p2x, p2y)) continue;
+            const int dx = rx - x;
+            const int dy = ry - y;
 
-                            const int p3x = p2x + dx;
-                            const int p3y = p2y + dy;
-                            if (!valid(p3x, p3y)) continue;
+            if (dx <= 0 || dy < 0) continue;
 
-                            if (occupied(p2x, p2y) && occupied(p3x, p3y)) {
-                                if (dy == 0) {
-                                    ++aa_squares;
-                                } else {
-                                    ++o_squares;
-                                }
-                            }
-                        }
-                    }
+            const int p2x = x - dy;
+            const int p2y = y + dx;
+            if (!valid(p2x, p2y)) continue;
+
+            const int p3x = p2x + dx;
+            const int p3y = p2y + dy;
+            if (!valid(p3x, p3y)) continue;
+
+            if (occupied(p2x, p2y) && occupied(p3x, p3y)) {
+                if (dy == 0) {
+                    ++aa_squares;
+                } else {
+                    ++o_squares;
                 }
             }
         }
