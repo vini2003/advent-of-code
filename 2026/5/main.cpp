@@ -142,7 +142,10 @@ int main() {
     int ref_state = 0;
     int ref_depth = 0;
 
-    int sum = 0;
+    int check_state = 0;
+
+    int p1_sum = 0;
+    int p2_sum = 0;
 
     search.emplace(ref_state, 0);
 
@@ -153,20 +156,28 @@ int main() {
 
         search.pop();
 
-        if (ref_depth >= 3) {
-            continue;
-        }
-
         for (const auto op: operations) {
             int exec_state = execute(ref_state, op);
+
+            int d = 0;
+
+            check_state = exec_state;
+
+            do {
+                check_state /= 10;
+                ++d;
+            } while (check_state > 0);
+
+            exec_state = d > 4 ? ref_state : exec_state;
 
             if (states.insert(exec_state).second) {
                 search.emplace(exec_state, ref_depth + 1);
 
-                sum += exec_state;
+                p1_sum += exec_state * (ref_depth < 3);;
+                p2_sum += exec_state;
             }
         }
     } while (!search.empty());
 
-    std::cout << sum << std::endl;
+    std::cout << "Part 1: " << p1_sum << "\n" << "Part 2: " << p2_sum << std::endl;
 }
