@@ -188,6 +188,8 @@ int main() {
         bool valid = true;
 
         // If any multiple of 'p' contains a conflict, then 'p' cannot be a valid repeating pattern length.
+        // We're looking for multiples of it; our repeating pattern must have a guaranteed empty spot ('0', no conflict)
+        // at any position that is a multiple of 'p'.
         for (int d = p; d < n; d += p) {
             if (conflicts[d]) {
                 valid = false;
