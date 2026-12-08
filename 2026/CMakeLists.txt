@@ -53,6 +53,7 @@ function(add_aoc_day day_dir)
     endforeach()
 
     add_executable(${target} ${day_sources} ${copied_inputs})
+    target_compile_options(${target} PRIVATE -O3 -march=native)
     set_target_properties(${target} PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${day_out_dir}"
         RUNTIME_OUTPUT_DIRECTORY_DEBUG "${day_out_dir}"
