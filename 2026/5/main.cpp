@@ -1,13 +1,25 @@
 //
 // Created by vini2003 on 08/12/2026.
 //
+#include <bitset>
+#include <array>
+#include <cstdint>
+#include <string_view>
 #include <fstream>
 #include <string>
 #include <vector>
 #include <charconv>
-#include <queue>
 #include <iostream>
-#include <unordered_set>
+
+constexpr auto OCTAL_LUT = [] {
+    std::array<uint16_t, 10'000> lut = {};
+
+    for (int i = 1; i < 10'000; ++i) {
+        lut[i] = lut[i >> 3] * 10 + (i & 7);
+    }
+
+    return lut;
+}();
 
 enum class Type {
     Multiply,
@@ -33,45 +45,31 @@ int execute(int value, Operation op) {
             return value / op.operand;
         }
         case Type::Append: {
-            if (value == 0) {
-                return op.operand;
-            }
-
             return value * 10 + op.operand;
         }
         case Type::Replace: {
-            std::vector<int> digits = {};
-            do {
-                int v = value % 10;
-                if (v == op.operand) {
-                    v = op.replacement;
-                }
-                digits.push_back(v);
-                value /= 10;
-            } while (value > 0);
-            value = 0;
+            int result = 0;
             int mul = 1;
-            for (int digit: digits) {
-                value += digit * mul;
+
+            do {
+                int digit = value % 10;
+
+                digit += (op.replacement - digit) * (digit == op.operand);
+
+                result += digit * mul;
+
+                value /= 10;
+
                 mul *= 10;
-            }
-            return value;
+            } while (value > 0);
+
+            return result;
         }
         case Type::Backspace: {
             return value / 10;
         }
         case Type::Octal: {
-            int result = 0;
-            int place = 1;
-
-            while (value > 0) {
-                result += (value & 0b111) * place;
-
-                value >>= 3;
-                place *= 10;
-            }
-
-            return result;
+            return OCTAL_LUT[value];
         }
     }
 
@@ -136,48 +134,48 @@ int main() {
         pos = end + 1;
     }
 
-    std::unordered_set<uint32_t> states = { 0 };
-    std::queue<std::pair<int, int> > search = {};
+    std::array<uint8_t,10'000> states;
+    std::array<uint16_t, 10'000> search;
 
-    int ref_state = 0;
-    int ref_depth = 0;
+    int head = 0;
+    int tail = 0;
 
-    int check_state = 0;
+    int depth = 0;
 
     int p1_sum = 0;
     int p2_sum = 0;
 
-    search.emplace(ref_state, 0);
+    states[0] = true;
+    search[tail++] = 0;
 
-    do {
-        auto [front_state, front_depth] = search.front();
-        ref_state = front_state;
-        ref_depth = front_depth;
+    while (head < tail) {
+        const int layer_end = tail;
 
-        search.pop();
+        while (head < layer_end) {
+            const int ref_state = search[head++];
 
-        for (const auto op: operations) {
-            int exec_state = execute(ref_state, op);
+            for (const auto op: operations) {
+                int exec_state = execute(ref_state, op);
+                if (exec_state >= 10'000) {
+                    continue;
+                }
 
-            int d = 0;
+                if (!states[exec_state]) {
+                    states[exec_state] = true;
 
-            check_state = exec_state;
+                    search[tail++] = exec_state;
 
-            do {
-                check_state /= 10;
-                ++d;
-            } while (check_state > 0);
-
-            exec_state = d > 4 ? ref_state : exec_state;
-
-            if (states.insert(exec_state).second) {
-                search.emplace(exec_state, ref_depth + 1);
-
-                p1_sum += exec_state * (ref_depth < 3);;
-                p2_sum += exec_state;
+                    p2_sum += exec_state;
+                }
             }
         }
-    } while (!search.empty());
+
+        ++depth;
+
+        if (depth <= 3) {
+            p1_sum = p2_sum;
+        }
+    }
 
     std::cout << "Part 1: " << p1_sum << "\n" << "Part 2: " << p2_sum << std::endl;
 }
