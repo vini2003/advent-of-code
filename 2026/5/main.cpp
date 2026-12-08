@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 #include <charconv>
+#include <queue>
+#include <iostream>
 #include <unordered_set>
 
 enum class Type {
@@ -49,7 +51,7 @@ int execute(int value, Operation op) {
             } while (value > 0);
             value = 0;
             int mul = 1;
-            for (int digit : digits) {
+            for (int digit: digits) {
                 value += digit * mul;
                 mul *= 10;
             }
@@ -134,7 +136,37 @@ int main() {
         pos = end + 1;
     }
 
-    std::unordered_set<uint32_t> states = {};
+    std::unordered_set<uint32_t> states = { 0 };
+    std::queue<std::pair<int, int> > search = {};
 
+    int ref_state = 0;
+    int ref_depth = 0;
 
+    int sum = 0;
+
+    search.emplace(ref_state, 0);
+
+    do {
+        auto [front_state, front_depth] = search.front();
+        ref_state = front_state;
+        ref_depth = front_depth;
+
+        search.pop();
+
+        if (ref_depth >= 3) {
+            continue;
+        }
+
+        for (const auto op: operations) {
+            int exec_state = execute(ref_state, op);
+
+            if (states.insert(exec_state).second) {
+                search.emplace(exec_state, ref_depth + 1);
+
+                sum += exec_state;
+            }
+        }
+    } while (!search.empty());
+
+    std::cout << sum << std::endl;
 }
