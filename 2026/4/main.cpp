@@ -4,6 +4,7 @@
 #include <bitset>
 #include <fstream>
 #include <iostream>
+#include <vector>
 #include <immintrin.h>
 
 constexpr int DISCARD_MASK = 0b00000111;
@@ -58,11 +59,13 @@ constexpr auto DIVISOR_LUT = [] {
 
 int main() {
     std::fstream file("input");
-    std::string input;
+    std::string input, line;
 
     int acc = 0;
 
     while (std::getline(file, input)) {
+        line += input;
+
         // Build a map of all values in the input.
         int p = 0;
         // Build a map of all non-wildcard positions in the input.
@@ -145,5 +148,57 @@ int main() {
         acc += result;
     }
 
-    std::cout << "Part 1: " << acc << std::endl;
+    std::cout << "Part 1: " << acc;
+
+    // Now, for Part 2, I sincerely cannot, in good faith, solve it in a hyper-optimized fashion again; that took me two
+    // whole hours and I do not have the time. Let's do it the stupid way.
+
+    // First, save into 'n' how many characters we have.
+    const int n = line.size();
+
+    // Then, save into 'known' how many non-'?' characters we have.
+    std::vector<std::pair<int, char>> known;
+
+    for (int i = 0; i < n; ++i) {
+        if (line[i] != '?') {
+            known.emplace_back(i, line[i]);
+        }
+    }
+
+    // conflicts[d] indicates whether two different known
+    // characters exist at distance d from one another.
+    std::vector<uint8_t> conflicts(n, 0);
+
+    // Now we just iterate over the known letters...
+    for (int i = 0; i < known.size(); ++i) {
+        // And find whichever ones come in front of it.
+        for (int j = i + 1; j < known.size(); ++j) {
+            // Distance is based on the indices, so we get it easily.
+            const int d = known[j].first - known[i].first;
+
+            // And we can accumulate the conflicts based on the distance.
+            // At position 'd', we 'OR' with the comparison; if the letters differ, we have a conflict there.
+            conflicts[d] |= (known[i].second != known[j].second);
+        }
+    }
+
+    // We can now check all the ascending pattern lengths in ascending order.
+    // This is a brute-force approach to get this day over with!
+    for (int p = 1; p <= n; ++p) {
+        bool valid = true;
+
+        // If any multiple of 'p' contains a conflict, then 'p' cannot be a valid repeating pattern length.
+        for (int d = p; d < n; d += p) {
+            if (conflicts[d]) {
+                valid = false;
+                break;
+            }
+        }
+
+        // The first valid pattern length is our answer.
+        if (valid) {
+            std::cout << "Part 2: " << p << '\n';
+            break;
+        }
+    }
 }
