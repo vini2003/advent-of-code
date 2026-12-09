@@ -2,6 +2,7 @@
 // Created by vini2003 on 09/12/2026.
 //
 #include <fstream>
+#include <cmath>
 #include <string>
 #include <iostream>
 #include <queue>
@@ -19,6 +20,8 @@ enum class Type {
 };
 
 struct Instruction {
+    int index = 0;
+
     Type type;
 
     Instruction *ia; // If Between, A.
@@ -51,6 +54,7 @@ int main() {
         return value;
     };
 
+    int idx = 0;
 
     while (std::getline(file, input)) {
         std::string_view view(input);
@@ -62,6 +66,7 @@ int main() {
 
         auto &instruction = instructions[name];
         instruction = {};
+        instruction.index = idx++;
 
         if (view.starts_with("between ")) {
             instruction.type = Type::Between;
@@ -123,9 +128,107 @@ int main() {
 
     const auto p1_result = execute(shovel);
 
-    std::cout << std::format("Part 1: {},{}" , p1_result.x, p1_result.y) << '\n';
+    std::cout << std::format("Part 1: {},{}", p1_result.x, p1_result.y) << '\n';
 
-    const auto p2_result = execute(x);
+    // Oh no.
+    // Oh God.
+    // We need an NxN matrix to do Gaussian elimination.
 
-    std::cout << std::format("Part 2: {},{}" , p2_result.x, p2_result.y) << '\n';
+    std::vector<std::vector<double> > matrix;
+
+    // We need to build out our inequality table in the matrix based on the IDs.
+    // We know that we have three types of equations:
+    // Ax = ${value}       Bx = ${value}      // Absolute
+    // Bx - Ax = ${value}  By - Ay = ${value} // Relative
+    // 2Cx - Ax - Bx = 0   2Cy - Ay - By = 0  // Between
+    // Those are our terms per-equation, which we can accumulate into our matrix if it is resized dynamically.
+    // Our matrix is 2D, starting with the row, then the columns. Therefore, our row is the index of the visit, whilst
+    // the rows are based on the instruction index.
+    int row = 0;
+
+    int n = instructions.size();
+
+    const auto assemble = [&](this auto &&self, Instruction *instruction) {
+        auto vec = std::vector<double>(n + 2, 0);
+        matrix.push_back(std::move(vec));
+
+        switch (instruction->type) {
+            case Type::Absolute: {
+                vec[instruction->index] += 1;
+                vec[n] = instruction->x;
+                vec[n + 1] = instruction->y;
+                break;
+            }
+            case Type::Relative: {
+                vec[instruction->index] += 1;
+                vec[instruction->ia->index] -= 1;
+
+                vec[n] = instruction->x;
+                vec[n + 1] = instruction->y;
+                break;
+            }
+            case Type::Between: {
+                vec[instruction->index] += 2;
+                vec[instruction->ia->index] -= 1;
+                vec[instruction->ib->index] -= 1;
+                break;
+            }
+        }
+
+        ++row;
+    };
+
+    assemble(x);
+
+    constexpr double EPS = 1e-9;
+
+    int p = 0;
+
+    for (int i = 0; i < n; ++i) {
+        int check_row = p;
+
+        // Find a usable pivot at or below pivot_row.
+        while (check_row < matrix.size() && matrix[check_row][i] < EPS) {
+            ++check_row;
+        }
+
+        if (check_row == matrix.size()) {
+            continue;
+        }
+
+        if (check_row != p) {
+            std::swap(matrix[p], matrix[check_row]);
+        }
+
+        double pc = matrix[check_row][i];
+
+        for (int k = 0; k < n + 2; ++k) {
+            matrix[p][k] /= pc;
+        }
+
+        for (int r = 0; r < matrix.size(); ++r) {
+            if (r == p) {
+                continue; // Skip our own row.
+            }
+
+            const double factor = matrix[r][i];
+
+            if (std::abs(factor) < EPS) {
+                continue; // Skip empty columns.
+            }
+
+            for (int k = 0; k < n + 2; ++k) {
+                matrix[r][k] -= matrix[p][k] * factor;
+            }
+        }
+
+        ++p;
+    }
+
+    const int xdx = instructions.at("X").index;
+
+    std::cout << "Part 2: "
+              << std::llround(matrix[xdx][n]) << ","
+              << std::llround(matrix[xdx][n + 1])
+              << '\n';
 }
