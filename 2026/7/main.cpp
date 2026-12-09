@@ -4,7 +4,9 @@
 #include <fstream>
 #include <cmath>
 #include <string>
+#include <string_view>
 #include <iostream>
+#include <format>
 #include <queue>
 #include <vector>
 #include <array>
@@ -12,6 +14,7 @@
 #include <charconv>
 #include <cstdint>
 #include <unordered_map>
+#include <utility>
 
 enum class Type {
     Absolute,
@@ -41,6 +44,7 @@ int main() {
     std::ifstream file("input");
 
     std::unordered_map<std::string, Instruction> instructions;
+    std::vector<Instruction> equations;
 
     const auto parse_int = [](std::string_view view) {
         int value = 0;
@@ -56,7 +60,21 @@ int main() {
 
     int idx = 0;
 
+    const auto get_instruction = [&](const std::string &name) {
+        auto [it, inserted] = instructions.try_emplace(name);
+
+        if (inserted) {
+            it->second.index = idx++;
+        }
+
+        return &it->second;
+    };
+
     while (std::getline(file, input)) {
+        if (!input.empty() && input.back() == '\r') {
+            input.pop_back();
+        }
+
         std::string_view view(input);
 
         const auto split = view.find(" is ");
@@ -64,9 +82,9 @@ int main() {
 
         view.remove_prefix(split + 4);
 
-        auto &instruction = instructions[name];
-        instruction = {};
-        instruction.index = idx++;
+        auto *subject = get_instruction(name);
+        Instruction instruction = {};
+        instruction.index = subject->index;
 
         if (view.starts_with("between ")) {
             instruction.type = Type::Between;
@@ -75,13 +93,13 @@ int main() {
 
             const auto sep = view.find(" and ");
 
-            instruction.ia = &instructions[
+            instruction.ia = get_instruction(
                 std::string(view.substr(0, sep))
-            ];
+            );
 
-            instruction.ib = &instructions[
+            instruction.ib = get_instruction(
                 std::string(view.substr(sep + 5))
-            ];
+            );
         } else {
             if (view.starts_with("at ")) {
                 instruction.type = Type::Absolute;
@@ -92,9 +110,11 @@ int main() {
 
                 const auto from = view.find(" from ");
 
-                instruction.ia = &instructions[
+                instruction.ia = get_instruction(
                     std::string(view.substr(from + 6))
-                ];
+                );
+
+                view = view.substr(0, from);
             }
 
             const auto comma = view.find(',');
@@ -102,10 +122,13 @@ int main() {
             instruction.x = parse_int(view.substr(0, comma));
             instruction.y = parse_int(view.substr(comma + 1));
         }
+
+        *subject = instruction;
+        equations.push_back(instruction);
     }
 
-    Instruction *shovel = &instructions["SHOVEL"];
-    Instruction *x = &instructions["X"];
+    Instruction *shovel = &instructions.at("SHOVEL");
+    Instruction *x = &instructions.at("X");
 
     const auto execute = [&](this auto &&self, Instruction *instruction) -> Point {
         // Walk back til I find an Absolute.
@@ -128,29 +151,28 @@ int main() {
 
     const auto p1_result = execute(shovel);
 
-    std::cout << std::format("Part 1: {},{}", p1_result.x, p1_result.y) << '\n';
+    std::cout << std::format("Part 1: {},{}", p1_result.x, p1_result.y) << std::endl;
 
     // Oh no.
     // Oh God.
-    // We need an NxN matrix to do Gaussian elimination.
+    // We need an augmented matrix to do Gaussian elimination.
 
     std::vector<std::vector<double> > matrix;
+    matrix.reserve(equations.size());
 
-    // We need to build out our inequality table in the matrix based on the IDs.
+    // We need to build out our equation table in the matrix based on the IDs.
     // We know that we have three types of equations:
-    // Ax = ${value}       Bx = ${value}      // Absolute
+    // Ax = ${value}       Ay = ${value}      // Absolute
     // Bx - Ax = ${value}  By - Ay = ${value} // Relative
     // 2Cx - Ax - Bx = 0   2Cy - Ay - By = 0  // Between
-    // Those are our terms per-equation, which we can accumulate into our matrix if it is resized dynamically.
-    // Our matrix is 2D, starting with the row, then the columns. Therefore, our row is the index of the visit, whilst
-    // the rows are based on the instruction index.
-    int row = 0;
+    // Those are our terms per-equation, which we can accumulate into our matrix.
+    // Our matrix is 2D, starting with the row, then the columns. Each row is one equation,
+    // while the columns are based on the unique instruction indices, plus X and Y constants.
 
-    int n = instructions.size();
+    int n = idx;
 
-    const auto assemble = [&](this auto &&self, Instruction *instruction) {
+    const auto assemble = [&](const Instruction *instruction) {
         auto vec = std::vector<double>(n + 2, 0);
-        matrix.push_back(std::move(vec));
 
         switch (instruction->type) {
             case Type::Absolute: {
@@ -175,24 +197,33 @@ int main() {
             }
         }
 
-        ++row;
+        matrix.push_back(std::move(vec));
     };
 
-    assemble(x);
+    for (const auto &equation: equations) {
+        assemble(&equation);
+    }
 
     constexpr double EPS = 1e-9;
 
     int p = 0;
+    std::vector<int> pivot_rows(n, -1);
 
     for (int i = 0; i < n; ++i) {
-        int check_row = p;
-
-        // Find a usable pivot at or below pivot_row.
-        while (check_row < matrix.size() && matrix[check_row][i] < EPS) {
-            ++check_row;
+        if (p == matrix.size()) {
+            break;
         }
 
-        if (check_row == matrix.size()) {
+        int check_row = p;
+
+        // Find the largest usable pivot at or below pivot_row.
+        for (int r = p + 1; r < matrix.size(); ++r) {
+            if (std::abs(matrix[r][i]) > std::abs(matrix[check_row][i])) {
+                check_row = r;
+            }
+        }
+
+        if (std::abs(matrix[check_row][i]) < EPS) {
             continue;
         }
 
@@ -200,7 +231,7 @@ int main() {
             std::swap(matrix[p], matrix[check_row]);
         }
 
-        double pc = matrix[check_row][i];
+        double pc = matrix[p][i];
 
         for (int k = 0; k < n + 2; ++k) {
             matrix[p][k] /= pc;
@@ -222,13 +253,36 @@ int main() {
             }
         }
 
+        pivot_rows[i] = p;
         ++p;
     }
 
-    const int xdx = instructions.at("X").index;
+    // Rows without a pivot must not impose contradictory constants.
+    for (int r = p; r < matrix.size(); ++r) {
+        if (std::abs(matrix[r][n]) >= EPS ||
+            std::abs(matrix[r][n + 1]) >= EPS) {
+            std::cerr << "Part 2: Inconsistent system.\n";
+            return 1;
+        }
+    }
+
+    const int xdx = x->index;
+    const int xr = pivot_rows[xdx];
+
+    if (xr == -1) {
+        std::cerr << "Part 2: X is not uniquely determined.\n";
+        return 1;
+    }
+
+    for (int i = 0; i < n; ++i) {
+        if (i != xdx && std::abs(matrix[xr][i]) >= EPS) {
+            std::cerr << "Part 2: X is not uniquely determined.\n";
+            return 1;
+        }
+    }
 
     std::cout << "Part 2: "
-              << std::llround(matrix[xdx][n]) << ","
-              << std::llround(matrix[xdx][n + 1])
+              << std::llround(matrix[xr][n]) << ","
+              << std::llround(matrix[xr][n + 1])
               << '\n';
 }
